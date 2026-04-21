@@ -11,23 +11,27 @@ app.use(cors());
 app.use(express.json());
 
 app.post("/addSchool", async (req, res) => {
-    console.log("data added to DB", req.body);
   try {
     const { name, address, latitude, longitude } = req.body;
 
-    if (!name || !address || latitude == null || longitude == null) {
-      return res.status(400).json({ error: "All fields required" });
-    }
+    console.log("Incoming:", req.body);
 
     const query =
       "INSERT INTO schools (name, address, latitude, longitude) VALUES (?, ?, ?, ?)";
 
-    await db.execute(query, [name, address, latitude, longitude]);
+    const [result] = await db.execute(query, [
+      name,
+      address,
+      latitude,
+      longitude
+    ]);
 
-    res.json({ message: "School added" });
-    
+    console.log("Inserted ID:", result.insertId);
+
+    res.json({ message: "School added successfully" });
 
   } catch (err) {
+    console.error("DB ERROR:", err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -83,6 +87,27 @@ app.get("/listSchools", async (req, res) => {
   }
 });
 
-app.listen(process.env.PORT, () => {
+
+app.get("/create-table", async (req, res) => {
+  try {
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS schools (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(255),
+        address VARCHAR(255),
+        latitude FLOAT,
+        longitude FLOAT
+      )
+    `);
+
+    res.send("Table created successfully");
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+  const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
   console.log("Server running roy....");
 });
+
